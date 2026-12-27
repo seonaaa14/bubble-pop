@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>비눗방울 불기</title>
+<meta name="claude:search" content="버튼을 누르면 화면이 스르륵 바뀌는 미니멀한 비눗방울 놀이 웹사이트. 옅은 은회색 바탕에 얇은 외곽선 글자가 크게 놓인 첫 화면이 안개처럼 번지며 위로 사라지면 밝은 진주빛 화면이 나오고, 유리 빨대를 꾹 눌러 실제 같은 비눗방울을 불고 터치해서 터트리면 크기에 따라 오르골 음이 난다. 뽁뽁이 같은 미니 게임, bubble popping toy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<style>
+:root{color-scheme:light;--ink:#3d4b52;--slide:2.4s cubic-bezier(.5,0,.15,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;position:relative;background:#fff;color:var(--ink);font:300 16px/1.5 Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  /* 휴대폰에서 길게 누를 때 스크롤, 글자 선택이 생기지 않게 막는다 */
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.screen{position:absolute;inset:0}
+#bubbles{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+</style>
+</head>
+<body>
+
+<!-- 1. 첫 화면: 버튼을 누르면 위로 스르륵 올라간다 -->
+<style>
+#intro{z-index:2;display:grid;place-items:center;background:linear-gradient(#d3dee3,#eaeff1 45%,#fff 78%);transition:transform var(--slide),visibility 0s}
+body.play #intro{transform:translateY(-191%);visibility:hidden;transition:transform var(--slide),visibility 0s 2.4s}
+/* 아래쪽에 길게 번지는 여운: 경계선 없이 색이 스르륵 녹아들며 바뀐다 */
+#intro::after{content:"";position:absolute;top:calc(100% - 1px);left:0;width:100%;height:90%;background:linear-gradient(rgb(255 255 255),rgb(255 255 255/.86) 18%,rgb(255 255 255/.55) 42%,rgb(255 255 255/.22) 68%,rgb(255 255 255/.06) 87%,rgb(255 255 255/0))}
+#start{transition:transform .2s,opacity .9s .9s}body.play #start{opacity:0;transition:opacity .5s}
+.word{position:absolute;left:50%;bottom:57%;width:min(94vw,1240px,120vh);transform:translateX(-50%);display:block}
+.main{position:relative;height:32px;padding:0 12px;border-radius:7px;background:rgb(255 255 255/.85);box-shadow:0 0 0 1px rgb(61 75 82/.08),0 1px 2px rgb(61 75 82/.12),0 5px 14px rgb(61 75 82/.14);color:var(--ink);font-weight:400;font-size:13px;line-height:32px;letter-spacing:-.01em;transition:transform .2s,opacity .5s}
+.main::after{content:"";position:absolute;inset:-8px}   /* 보이는 크기는 작아도 손가락으로 누르기 쉽게 */
+.main:active{transform:scale(.96)}
+</style>
+<section id="intro" class="screen" aria-label="첫 화면">
+  <svg class="word" viewBox="-20 -130 1110 350" aria-hidden="true">
+    <defs><linearGradient id="bubbleFill" gradientUnits="userSpaceOnUse" x1="0" y1="-124" x2="0" y2="214"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.3" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="bubbleLine" gradientUnits="userSpaceOnUse" x1="0" y1="-124" x2="0" y2="214"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff" stop-opacity="0.1"/></linearGradient>
+      <path id="bubblePath" d="M0 -110V200M0 80A80 80 0 0 1 80 0H90A80 80 0 0 1 170 80V120A80 80 0 0 1 90 200H80A80 80 0 0 1 0 120ZM214 0V120A80 80 0 0 0 294 200H304A80 80 0 0 0 384 120V0M428 -110V200M428 80A80 80 0 0 1 508 0H518A80 80 0 0 1 598 80V120A80 80 0 0 1 518 200H508A80 80 0 0 1 428 120ZM642 -110V200M642 80A80 80 0 0 1 722 0H732A80 80 0 0 1 812 80V120A80 80 0 0 1 732 200H722A80 80 0 0 1 642 120ZM856 -110V200M900 100H1070V80A80 80 0 0 0 990 0H980A80 80 0 0 0 900 80V120A80 80 0 0 0 980 200H1050" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <mask id="bubbleMask" maskUnits="userSpaceOnUse" x="-20" y="-130" width="1110" height="350"><rect x="-20" y="-130" width="1110" height="350" fill="#fff"/><use href="#bubblePath" stroke="#000" stroke-width="21"/></mask></defs>
+    <use href="#bubblePath" stroke="url(#bubbleFill)" stroke-width="24"/>
+    <use href="#bubblePath" stroke="url(#bubbleLine)" stroke-width="24" mask="url(#bubbleMask)"/>
+  </svg>
+  <button id="start" class="main">비눗방울 불기</button>
+</section>
+
+<!-- 2. 불기 화면 -->
+<style>
+#play{z-index:1;background:linear-gradient(#e3ddd9,#f1eeec 45%,#fff 78%)}
+.ui{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+body.play .ui{opacity:1;visibility:visible;transition:opacity .9s 1.5s,visibility 0s}
+.ui button{pointer-events:auto}
+#sound{position:absolute;top:10px;right:10px;width:48px;height:48px;padding:12px;background:none;color:var(--ink);border-radius:24px}
+#sound svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#sound .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false] .off{display:inline}
+#straw{position:absolute;left:50%;bottom:0;height:min(230px,34vh);aspect-ratio:120/240;transform:translateX(-50%);padding:0;background:none;color:#fff}
+#straw svg{width:100%;height:100%;display:block;overflow:visible;transform-origin:35% 100%;transition:transform .3s}
+#straw.on svg{transform:translateY(-6px)}
+#hint{position:absolute;bottom:calc(min(230px,34vh) + 28px);left:16px;right:16px;margin:0;text-align:center;color:var(--ink);transition:opacity .4s}
+#hint.gone{opacity:0}
+#play .word{bottom:auto;top:12%;width:min(84vw,680px,72vh)}
+#again{position:absolute;left:50%;top:40%;transform:translate(-50%,16px);opacity:0;visibility:hidden;white-space:nowrap;transition:opacity .5s,transform .5s,visibility 0s .5s}
+#again.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .5s,transform .5s,visibility 0s}
+@media(prefers-reduced-motion:reduce){#intro,body.play #intro{transition:opacity .4s,visibility 0s .4s;transform:none}body.play #intro{opacity:0}#straw svg{transition:none}}
+</style>
+<section id="play" class="screen" aria-hidden="true">
+  <svg class="word" viewBox="-20 -20 638 350" aria-hidden="true">
+    <defs><linearGradient id="popFill" gradientUnits="userSpaceOnUse" x1="0" y1="-14" x2="0" y2="324"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.3" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="popLine" gradientUnits="userSpaceOnUse" x1="0" y1="-14" x2="0" y2="324"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff" stop-opacity="0.1"/></linearGradient>
+      <path id="popPath" d="M0 0V310M0 80A80 80 0 0 1 80 0H90A80 80 0 0 1 170 80V120A80 80 0 0 1 90 200H80A80 80 0 0 1 0 120ZM214 80A80 80 0 0 1 294 0H304A80 80 0 0 1 384 80V120A80 80 0 0 1 304 200H294A80 80 0 0 1 214 120ZM428 0V310M428 80A80 80 0 0 1 508 0H518A80 80 0 0 1 598 80V120A80 80 0 0 1 518 200H508A80 80 0 0 1 428 120Z" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <mask id="popMask" maskUnits="userSpaceOnUse" x="-20" y="-20" width="638" height="350"><rect x="-20" y="-20" width="638" height="350" fill="#fff"/><use href="#popPath" stroke="#000" stroke-width="21"/></mask></defs>
+    <use href="#popPath" stroke="url(#popFill)" stroke-width="24"/>
+    <use href="#popPath" stroke="url(#popLine)" stroke-width="24" mask="url(#popMask)"/>
+  </svg>
+</section>
+
+<canvas id="bubbles" aria-hidden="true"></canvas>
+
+<div class="ui" id="ui">
+  <button id="sound" aria-pressed="true" aria-label="소리">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500Z"/><path class="on" d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.700a7.500 7.500 0 0 1 0 10.600"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg>
+  </button>
+  <button id="again" class="main">다시 불기</button>
+  <button id="straw" aria-label="빨대. 꾹 누르고 있으면 비눗방울이 나와요">
+    <svg viewBox="0 0 120 240" aria-hidden="true">
+      <defs><linearGradient id="glass">
+        <stop offset="0" stop-color="#8b9da6" stop-opacity=".75"/><stop offset=".25" stop-color="#dfe6e9" stop-opacity=".6"/>
+        <stop offset=".6" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#9aabb3" stop-opacity=".7"/>
+      </linearGradient></defs>
+      <g transform="rotate(7 60 240)">
+        <rect x="54" y="12" width="12" height="250" fill="url(#glass)"/>
+        <ellipse cx="60" cy="12" rx="6" ry="2.200" fill="none" stroke="#8b9da6"/>
+        <circle id="tip" cx="60" cy="10" r=".5" fill="none"/>
+      </g>
+    </svg>
+  </button>
+  <p id="hint" role="status">빨대를 꾹 눌러 보세요</p>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+const MAX = 40;          // 화면에 떠 있을 수 있는 최대 방울 수
+const INTRO_COUNT = 7;   // 인트로에 떠다니는 방울 수
+const BLOW_GAP = 0.13;   // 누르고 있을 때 방울이 나오는 간격(초)
+
+const canvas = $('bubbles'), ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+let bubbles = [], drops = [];
+let leaving = [];        // 첫 화면에 있다가 양옆으로 날아가는 방울 (터트릴 수 없다)
+let playing = false, blowing = false, blowTimer = 0;
+let blown = 0, time = 0;
+
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = document.body.clientWidth; H = document.body.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- 방울 그림 ----------
+   실제 비눗방울처럼 얇은 막의 두께에 따라 빛이 간섭해서 생기는 색을 픽셀마다 계산한다.
+   처음에 한 번만 그려 두고 재사용한다. film은 무지갯빛 막, shine은 창문이 비친 자국. */
+const SIZE = 320;
+function paint(pixel) {
+  const c = document.createElement('canvas'); c.width = c.height = SIZE;
+  const g = c.getContext('2d'), im = g.createImageData(SIZE, SIZE), R = SIZE / 2;
+  for (let y = 0, i = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++, i += 4) {
+    const nx = (x + .5 - R) / R, ny = (y + .5 - R) / R, rr = nx * nx + ny * ny;
+    if (rr >= 1) continue;
+    const [r, gr, b, a] = pixel(nx, ny, Math.sqrt(1 - rr), rr);
+    im.data[i] = r; im.data[i + 1] = gr; im.data[i + 2] = b;
+    im.data[i + 3] = a * 255 * Math.min(1, (1 - Math.sqrt(rr)) * R / 1.5);   // 가장자리를 매끈하게
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const TINT = .22;   // 무지갯빛의 진하기: 0이면 무채색, 1에 가까울수록 화려하다
+const films = [1, 2.7, 4.1, 5.6].map(s => paint((nx, ny, nz, rr) => {
+  const flow = Math.sin(nx * 3 + s * 2 + Math.sin(ny * 4 + s) * 1.3) + .5 * Math.sin(ny * 7 - nx * 4 + s * 3);
+  const thick = 330 + 170 * ny + 75 * flow;                    // 막 두께(nm): 아래로 갈수록 두껍다
+  const path = 2 * Math.PI * 1.33 * thick * Math.sqrt(1 - rr / 1.77);
+  const light = (w, base) => base + TINT * 255 * (Math.sin(path / w) ** 2 - .5);
+  const rim = (1 - nz) ** 2.1;                                 // 가장자리일수록 빛을 많이 반사한다
+  const shade = .05 * smooth(-.2, 1, nx * .5 + ny * .8);         // 아래쪽에 살짝 지는 그늘
+  return [light(650, 150), light(540, 170), light(450, 181), .07 + shade + .62 * rim];
+}));
+function pane(nx, ny, nz) {                                    // 둥근 면에 휘어져 비친 창문
+  const u = Math.atan2(2 * nz * nx, 2 * nz * nz - 1), v = Math.asin(Math.max(-1, Math.min(1, 2 * nz * ny)));
+  const box = smooth(-1.5, -1.42, u) * (1 - smooth(-.86, -.78, u)) * smooth(-1.05, -.97, v) * (1 - smooth(-.38, -.3, v));
+  return nz < .5 ? 0 : box * (.25 + .75 * smooth(.015, .05, Math.abs(u + 1.14)));
+}
+const shine = paint((nx, ny, nz) => {
+  const front = pane(nx, ny, nz) * .85;
+  const back = pane(-nx * 1.12, -ny * 1.12, Math.sqrt(Math.max(0, 1 - (nx * nx + ny * ny) * 1.254))) * .32;
+  const glow = .22 * smooth(.72, 1, Math.hypot(nx, ny)) * smooth(-.1, 1, -(nx * .6 + ny * .8));
+  return [255, 255, 255, Math.min(1, front + back + glow)];
+});
+
+function addBubble(x, y, vx, vy, r) {
+  bubbles.push({ x, y, vx, vy, r, age: 0, seed: rand(0, 100), film: films[Math.floor(rand(0, 4))] });
+}
+function fillIntro() {
+  while (bubbles.length < INTRO_COUNT) {
+    const upper = bubbles.length % 2;                         // 글자와 버튼 자리는 비워 둔다
+    addBubble(rand(.08, .92) * W, (upper ? rand(.06, .24) : rand(.66, .92)) * H, 0, 0, rand(18, W < 600 ? 36 : 50));
+  }
+}
+
+const MIN_R = 15, maxR = () => W < 600 ? 38 : 50;               // 빨대로 부는 방울의 크기 범위
+
+/* ---------- 불기 ---------- */
+function blowOne() {
+  if (bubbles.length >= MAX) return;
+  const tip = $('tip').getBoundingClientRect();
+  const angle = -1.45 + rand(-.5, .5), power = rand(260, 620) * Math.min(1, H / 750);
+  addBubble(tip.left, tip.top, Math.cos(angle) * power, Math.sin(angle) * power, rand(MIN_R, maxR()));
+  blown++;
+  $('hint').classList.add('gone');
+}
+function startBlow() {
+  if (!playing || blowing) return;
+  blowing = true; blowTimer = 0;
+  $('straw').classList.add('on');
+  $('again').classList.remove('show');
+  blowOne();
+}
+function stopBlow() {
+  if (!blowing) return;
+  blowing = false;
+  $('straw').classList.remove('on');
+}
+const straw = $('straw');
+straw.addEventListener('pointerdown', e => { straw.setPointerCapture(e.pointerId); wakeAudio(); startBlow(); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) straw.addEventListener(type, stopBlow);
+straw.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); wakeAudio(); startBlow(); } });
+straw.addEventListener('keyup', stopBlow);
+addEventListener('blur', stopBlow);
+addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- 터트리기: 누르거나, 누른 채 문질러도 터진다 ---------- */
+function popAt(x, y) {
+  if (!playing) return;                                        // 빨대로 분 방울만 터트릴 수 있다
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    if (Math.hypot(b.x - x, b.y - y) > b.r + 10) continue;   // 10px은 손가락을 위한 여유
+    bubbles.splice(i, 1);
+    drops.push({ ring: true, x: b.x, y: b.y, r: b.r, age: 0, life: .16 });
+    for (let k = 0; k < 18; k++) {
+      const a = k / 18 * 6.28 + rand(-.2, .2), s = rand(70, 210);
+      drops.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rand(.6, 1.8), age: 0, life: rand(.3, .6) });
+    }
+    popSound(b.r);
+    if (playing && !bubbles.length && blown && !blowing) $('again').classList.add('show');
+    return;
+  }
+}
+addEventListener('pointerdown', e => { if (!e.target.closest('button')) { wakeAudio(); popAt(e.clientX, e.clientY); } });
+addEventListener('pointermove', e => { if (e.buttons && !e.target.closest('button')) popAt(e.clientX, e.clientY); });
+
+/* ---------- 소리: 파일 없이 직접 만든다 ---------- */
+let audio, output, noise, soundOn = true;
+function wakeAudio() {
+  try {
+    if (!audio) { audio = new AudioContext(); output = makeOutput(audio); }
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  } catch {}
+}
+function makeOutput(ac) {
+  // 여러 개가 한꺼번에 터져도 일정 크기를 넘지 않게 소리의 꼭대기를 둥글게 눌러 준다
+  const press = ac.createWaveShaper(), volume = ac.createGain();
+  press.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.6));
+  volume.gain.value = .55;
+  press.connect(volume).connect(ac.destination);
+  noise = ac.createBuffer(1, ac.sampleRate * .05, ac.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return press;
+}
+function popSound(r) {
+  if (!audio || !soundOn) return;
+  playPop(audio, output, r, audio.currentTime);
+  playNote(audio, noteOf(r), audio.currentTime + .012);
+}
+function playPop(ac, out, r, t) {
+  const pitch = 1.45 - Math.min(r, 50) * .014 + rand(-.06, .06); // 작은 방울은 높게, 큰 방울은 낮게
+  const tone = (type, from, to, at, length, loud) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from * pitch, at); o.frequency.exponentialRampToValueAtTime(to * pitch, at + length * .6);
+    g.gain.setValueAtTime(.001, at); g.gain.exponentialRampToValueAtTime(loud, at + .002); g.gain.exponentialRampToValueAtTime(.001, at + length);
+    o.connect(g).connect(out); o.start(at); o.stop(at + length);
+  };
+  // 1) 막이 찢어지는 짧은 "ㅍ"
+  const n = ac.createBufferSource(), band = ac.createBiquadFilter(), g = ac.createGain();
+  n.buffer = noise; band.type = 'bandpass'; band.frequency.value = 4200 * pitch; band.Q.value = .8;
+  g.gain.setValueAtTime(.32, t); g.gain.exponentialRampToValueAtTime(.001, t + .018);
+  n.connect(band).connect(g).connect(out); n.start(t);
+  // 2) 얇고 맑은 "톡"   3) 끝에 살짝 튀는 울림
+  tone('sine', 1250, 640, t, .055, .42);
+  tone('sine', 2000, 2700, t + .008, .04, .1);
+}
+/* 음: 도레미솔라 두 옥타브. 어떤 순서로 터트려도 잘 어울린다 */
+const NOTES = [523.25, 587.33, 659.26, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+const NOTE_VOLUME = .13;
+function noteOf(r) {                                            // 큰 방울은 낮은 음, 작은 방울은 높은 음
+  const small = 1 - (r - MIN_R) / (maxR() - MIN_R);
+  return NOTES[Math.max(0, Math.min(NOTES.length - 1, Math.floor(small * NOTES.length)))];
+}
+let ringing = [];                                               // 지금 울리고 있는 음이 끝나는 시각
+function playNote(ac, freq, t) {
+  ringing = ringing.filter(end => end > t);
+  const loud = NOTE_VOLUME / (1 + ringing.length * .25);        // 여러 음이 겹치면 하나하나를 작게
+  ringing.push(t + .5);
+  // 오르골 음색: 기본음에 금세 사라지는 높은 배음을 살짝 얹는다
+  for (const [times, level, length] of [[1, 1, .8], [2, .22, .4], [5.4, .07, .09]]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq * times;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(loud * level, t + .004);
+    g.gain.exponentialRampToValueAtTime(.0001, t + length);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + length);
+  }
+}
+$('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('sound').setAttribute('aria-pressed', soundOn);
+});
+
+/* ---------- 화면 전환: body에 play 클래스를 붙였다 떼면 CSS가 움직인다 ---------- */
+function show(play) {
+  playing = play;
+  document.body.classList.toggle('play', play);
+  $('intro').inert = play;
+  $('ui').inert = !play;
+  if (play) {
+    blown = 0;
+    $('hint').classList.remove('gone');
+    // 떠 있던 방울은 가까운 쪽 옆으로 날려 보낸다
+    leaving = bubbles; bubbles = [];
+    for (const b of leaving) { b.side = b.x < W / 2 ? -1 : 1; b.lift = rand(-60, 20); }
+  } else {
+    stopBlow();
+    $('again').classList.remove('show');
+    fillIntro();
+  }
+}
+$('start').addEventListener('click', () => { wakeAudio(); show(true); });
+$('again').addEventListener('click', () => show(false));
+
+/* ---------- 바람과 움직임 ---------- */
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+function step(dt) {
+  time += dt;
+  if (blowing) {
+    blowTimer += dt;
+    while (blowTimer > BLOW_GAP) { blowTimer -= BLOW_GAP; blowOne(); }
+  }
+  // 바람은 여러 물결을 더해서 세졌다 약해졌다 한다
+  const k = calm.matches ? .3 : 1;
+  const gust = (Math.sin(time * .35) * 28 + Math.sin(time * .83 + 2) * 16) * k;
+  const top = playing ? 56 : 0;
+  const bottom = playing ? $('straw').getBoundingClientRect().top + 10 : H;
+  for (const b of bubbles) {
+    b.age += dt;
+    // 위치마다 바람이 조금씩 달라서 방울이 제각각 흔들린다
+    const windX = gust + Math.sin(b.y * .008 + time * .9 + b.seed) * 26 * k;
+    const windY = (Math.cos(b.x * .007 + time * .7 + b.seed) * 24 - 5) * k;
+    const drag = 1.5 * 30 / (b.r + 10);                       // 작은 방울이 바람을 더 잘 탄다
+    b.vx += (windX - b.vx) * drag * dt;
+    b.vy += (windY - b.vy) * drag * dt;
+    // 인트로에서는 가운데 글자와 버튼을 비켜 간다
+    if (!playing) {
+      const dx = (b.x - W / 2) / (Math.min(W * .4, 200) + b.r), dy = (b.y - H * .5) / (90 + b.r);
+      const near = 1 - Math.hypot(dx, dy);
+      if (near > 0) { b.vx += dx * near * 500 * dt; b.vy += (dy < 0 ? -1 : 1) * near * 500 * dt; }
+    }
+    // 가장자리에 닿으면 부드럽게 밀려난다
+    if (b.x < b.r) b.vx += (b.r - b.x) * 14 * dt + 60 * dt;
+    if (b.x > W - b.r) b.vx -= (b.x - W + b.r) * 14 * dt + 60 * dt;
+    if (b.y < top + b.r) b.vy += (top + b.r - b.y) * 14 * dt + 60 * dt;
+    if (b.y > bottom - b.r && b.age > .5) b.vy -= (b.y - bottom + b.r) * 14 * dt + 60 * dt;
+    b.x = Math.max(0, Math.min(W, b.x + b.vx * dt));
+    b.y = Math.max(0, Math.min(H, b.y + b.vy * dt));
+  }
+  for (const b of leaving) {
+    b.age += dt;
+    b.vx += b.side * W * .55 * dt;                             // 점점 빨라지며 옆으로 빠진다
+    b.vy += (b.lift - b.vy) * dt;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+  }
+  leaving = leaving.filter(b => b.x > -b.r * 1.1 && b.x < W + b.r * 1.1);
+  // 방울끼리 겹치면 살짝 밀어낸다
+  for (let i = 0; i < bubbles.length; i++) for (let j = 0; j < i; j++) {
+    const a = bubbles[i], b = bubbles[j], dx = a.x - b.x, dy = a.y - b.y;
+    const gap = a.r + b.r, dist = Math.hypot(dx, dy) || 1;
+    if (dist >= gap || a.age < .4 || b.age < .4) continue;
+    const push = (gap - dist) / dist * 5 * dt;
+    a.vx += dx * push; a.vy += dy * push; b.vx -= dx * push; b.vy -= dy * push;
+  }
+  for (const d of drops) {
+    d.age += dt;
+    if (!d.ring) { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; }
+  }
+  drops = drops.filter(d => d.age < d.life);
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  for (const b of [...leaving, ...bubbles]) {
+    const grow = Math.min(1, .25 + b.age * 2.2);
+    const wob = Math.sin(time * 3 + b.seed) * .035;
+    const rx = b.r * grow * (1 + wob), ry = b.r * grow * (1 - wob);
+    ctx.save();
+    ctx.translate(b.x, b.y); ctx.scale(rx, ry);
+    ctx.drawImage(shine, -1, -1, 2, 2);
+    ctx.rotate(Math.sin(time * .25 + b.seed) * .9);            // 막의 색이 천천히 흐른다
+    ctx.drawImage(b.film, -1, -1, 2, 2);
+    ctx.restore();
+  }
+  ctx.fillStyle = ctx.strokeStyle = '#93a6af';
+  for (const d of drops) {
+    const p = d.age / d.life;
+    ctx.globalAlpha = 1 - p;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.ring ? d.r * (1 + p * .12) : d.r, 0, 7);
+    if (d.ring) { ctx.lineWidth = 1.5 * (1 - p) + .3; ctx.stroke(); } else ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+let last = performance.now();
+function frame(now) {
+  step(Math.min(.04, Math.max(0, (now - last) / 1000)));
+  last = now;
+  draw();
+  requestAnimationFrame(frame);
+}
+$('ui').inert = true;
+fillIntro();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
