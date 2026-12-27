@@ -1,4 +1,3 @@
-[README (1).md](https://github.com/user-attachments/files/36885435/README.1.md)
 # 비눗방울 불기
 
 버튼을 누르면 스르륵 화면이 바뀌는 웹사이트입니다. 빨대를 꾹 눌러 비눗방울을 불고, 터트리면서 나만의 리듬을 만들 수 있습니다.
